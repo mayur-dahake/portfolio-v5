@@ -10,43 +10,27 @@ export default function Footer({ profile, darkMode }) {
   };
 
   return (
-    <footer
-      className={`py-8 px-6 md:px-12 lg:px-24 border-t ${
-        darkMode
-          ? "bg-[#0a0a0a] border-white/10"
-          : "bg-[#f8fafc] border-black/10"
-      }`}
-    >
-      <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+    <footer className="py-8 border-t border-[var(--hairline)] bg-[var(--surface-page)]">
+      <div className="max-w-6xl mx-auto px-6 md:px-12 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5">
           <LogoMark className="w-5 h-5 flex-shrink-0" darkMode={darkMode} />
-          <p
-            className={`text-xs font-mono ${
-              darkMode ? "text-white/40" : "text-black/50"
-            }`}
-          >
-            © {currentYear} {profile?.fullName || "Mayur Dahake"} — All rights
-            reserved
+          <p className="text-xs font-mono text-[var(--text-muted)]">
+            © {currentYear} {profile?.fullName || "Mayur Dahake"}
           </p>
         </div>
 
-        <p
-          className={`text-xs font-mono ${
-            darkMode ? "text-white/40" : "text-black/50"
-          }`}
-        >
-          Designed & Engineered with React, Vite & Tailwind CSS
+        <p className="text-xs font-mono text-[var(--text-muted)]">
+          Built with React, TypeScript &amp; .NET Core
         </p>
 
         <button
+          type="button"
           onClick={scrollToTop}
           aria-label="Scroll back to top of page"
-          className={`group flex items-center gap-2 text-xs font-mono hover:text-[#ff0080] transition-colors focus-visible:ring-2 focus-visible:ring-[#ff0080] focus-visible:outline-none p-1 rounded-none ${
-            darkMode ? "text-white/40" : "text-black/50"
-          }`}
+          className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] rounded px-1.5 py-1"
         >
-          BACK TO TOP
-          <ArrowUp className="w-3 h-3 group-hover:-translate-y-1 transition-transform text-[#ff0080]" />
+          Back to top
+          <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.5} />
         </button>
       </div>
     </footer>

@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
 import { Plus, Minus, Calendar } from "lucide-react";
 
@@ -12,7 +11,7 @@ const formatDate = (dateStr) => {
   }
 };
 
-const experienceBullets = {
+const defaultBulletsByCompany = {
   Saviant: [
     "Designed and developed enterprise web application features across Angular frontend interfaces, C# / .NET backend services, and SQL Server databases.",
     "Built and maintained RESTful APIs in .NET Core, implementing structured endpoints for data exchange between enterprise client applications and backend systems.",
@@ -29,200 +28,150 @@ const experienceBullets = {
   ]
 };
 
-function TimelineItem({ exp, index, isExpanded, onToggle, darkMode }) {
-  const [hovered, setHovered] = useState(false);
-  const bullets =
-    experienceBullets[exp.company] ||
-    (exp.description ? [exp.description] : []);
+function getExperienceBullets(exp) {
+  if (exp.description && exp.description.includes("\n")) {
+    return exp.description
+      .split("\n")
+      .map((line) => line.replace(/^- /, "").trim())
+      .filter(Boolean);
+  }
+  if (
+    defaultBulletsByCompany[exp.company] &&
+    (!exp.description || exp.description.length > 140)
+  ) {
+    return defaultBulletsByCompany[exp.company];
+  }
+  return exp.description ? [exp.description] : [];
+}
+
+function TimelineItem({ exp, index, isExpanded, onToggle }) {
+  const bullets = getExperienceBullets(exp);
 
   return (
-    <div className="relative pl-8 md:pl-14">
-      {/* Timeline dot */}
-      <div className="absolute left-0 top-7 flex flex-col items-center">
+    <div className="relative pl-8 md:pl-12">
+      {/* Timeline marker */}
+      <div className="absolute left-0 top-6 flex items-center justify-center">
         <div
-          className={`w-3.5 h-3.5 rounded-full border-2 border-[#ff0080] z-10 transition-colors ${
-            hovered || isExpanded || exp.isCurrent
-              ? "bg-[#ff0080]"
-              : "bg-transparent"
+          className={`w-3 h-3 rounded-full border-2 border-[var(--brand)] transition-colors duration-150 ${
+            isExpanded || exp.isCurrent
+              ? "bg-[var(--brand)]"
+              : "bg-[var(--surface-page)]"
           }`}
         />
-        {exp.isCurrent && (
-          <div className="absolute w-3.5 h-3.5 rounded-full bg-[#ff0080]/30 animate-ping" />
-        )}
       </div>
 
-      {/* Card */}
+      {/* Experience card */}
       <div
-        role="button"
-        tabIndex={0}
-        aria-expanded={isExpanded}
-        aria-label={`${isExpanded ? "Collapse" : "Expand"} details for ${exp.title || exp.role} at ${exp.company}`}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onToggle();
-          }
-        }}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        className={`mb-5 border transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#ff0080] focus-visible:outline-none ${
-          darkMode ? "bg-white/[0.02]" : "bg-black/[0.01]"
-        } ${
-          hovered || isExpanded
-            ? "border-[#ff0080]/50"
-            : darkMode
-              ? "border-white/10"
-              : "border-black/10"
+        className={`mb-4 rounded-xl border bg-[var(--surface-card)] transition-colors duration-150 ${
+          isExpanded
+            ? "border-[var(--hairline-strong)]"
+            : "border-[var(--hairline)] hover:border-[var(--hairline-strong)]"
         }`}
-        onClick={onToggle}
       >
-        {/* Header row */}
-        <div className="flex items-start justify-between gap-4 p-5 md:p-7">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={isExpanded}
+          aria-label={`${isExpanded ? "Collapse" : "Expand"} details for ${exp.title || exp.role} at ${exp.company}`}
+          className="w-full text-left flex items-start justify-between gap-4 p-5 md:p-6 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
+        >
           <div className="flex-1 min-w-0">
-            {/* Index badge */}
-            <span className="text-[10px] font-mono text-[#ff0080] tracking-widest mb-1.5 block">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-
-            {/* Role Title - Fixed bug (exp.title || exp.role) */}
-            <h3
-              className={`text-xl md:text-2xl font-bold leading-tight transition-colors ${
-                hovered || isExpanded
-                  ? "text-[#ff0080]"
-                  : darkMode
-                    ? "text-white"
-                    : "text-black"
-              }`}
-            >
-              {exp.title || exp.role || "Software Engineer"}
-            </h3>
-
-            {/* Company Name */}
-            <p
-              className={`text-base font-semibold mt-1 ${
-                darkMode ? "text-white/80" : "text-black/80"
-              }`}
-            >
-              {exp.company}
-            </p>
-
-            {/* Meta row */}
-            <div className="flex flex-wrap items-center gap-3 mt-3">
+            <div className="flex flex-wrap items-center gap-2.5 mb-2">
+              <span className="text-xs font-mono tabular-nums text-[var(--brand-ink)]">
+                {String(index + 1).padStart(2, "0")}
+              </span>
               <span
-                className={`flex items-center gap-1.5 text-xs font-mono ${
-                  darkMode ? "text-white/40" : "text-black/50"
-                }`}
+                className="text-[var(--hairline-strong)]"
+                aria-hidden="true"
               >
-                <Calendar className="w-3.5 h-3.5 text-[#ff0080]" />
+                /
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-mono tabular-nums text-[var(--text-muted)]">
+                <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} />
                 {formatDate(exp.startDate)} —{" "}
-                {exp.isCurrent ? (
-                  <span className="text-[#ff0080] font-bold">PRESENT</span>
-                ) : (
-                  formatDate(exp.endDate)
-                )}
+                {exp.isCurrent ? "Present" : formatDate(exp.endDate)}
               </span>
               {exp.isCurrent && (
-                <span className="px-2 py-0.5 text-[10px] font-mono bg-[#ff0080]/10 text-[#ff0080] border border-[#ff0080]/30 tracking-widest uppercase font-semibold">
-                  CURRENT
+                <span className="px-2 py-0.5 rounded text-xs font-mono bg-[var(--brand-soft)] text-[var(--brand-ink)]">
+                  Current
                 </span>
               )}
             </div>
+
+            <h3 className="text-lg sm:text-xl font-medium text-[var(--text-primary)] leading-snug">
+              {exp.title || exp.role || "Software Engineer"}
+            </h3>
+
+            <p className="text-sm text-[var(--text-secondary)] mt-0.5">
+              {exp.company}
+            </p>
           </div>
 
-          {/* Toggle button */}
-          <div
-            className={`w-8 h-8 flex-shrink-0 flex items-center justify-center border mt-1 transition-colors ${
+          <span
+            aria-hidden="true"
+            className={`w-8 h-8 rounded-md flex-shrink-0 flex items-center justify-center border mt-0.5 transition-colors duration-150 ${
               isExpanded
-                ? "bg-[#ff0080] border-[#ff0080] text-white"
-                : darkMode
-                  ? "border-white/20 text-white/70"
-                  : "border-black/20 text-black/70"
+                ? "bg-[var(--brand-fill)] border-[var(--brand-fill)] text-white"
+                : "border-[var(--hairline-strong)] text-[var(--text-secondary)]"
             }`}
           >
             {isExpanded ? (
-              <Minus className="w-4 h-4 text-white" />
+              <Minus className="w-4 h-4" strokeWidth={1.5} />
             ) : (
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+            )}
+          </span>
+        </button>
+
+        {isExpanded && (
+          <div className="px-5 md:px-6 pb-6 pt-5 border-t border-[var(--hairline)] space-y-5">
+            {bullets.length > 0 && (
+              <div>
+                <p className="text-xs font-mono text-[var(--text-muted)] mb-3">
+                  Responsibilities & contributions
+                </p>
+                <ul className="space-y-2.5">
+                  {bullets.map((bullet, i) => (
+                    <li
+                      key={i}
+                      className="text-sm text-[var(--text-secondary)] leading-relaxed flex items-start gap-2.5"
+                    >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bg-[var(--brand)] flex-shrink-0 mt-2"
+                        aria-hidden="true"
+                      />
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {exp.techStack && exp.techStack.length > 0 && (
+              <div>
+                <p className="text-xs font-mono text-[var(--text-muted)] mb-2.5">
+                  Technologies
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {exp.techStack.map((tech) => (
+                    <span
+                      key={tech}
+                      className="px-2.5 py-1 rounded-md text-xs font-mono border border-[var(--hairline)] bg-[var(--surface-page)] text-[var(--text-secondary)]"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
-        </div>
-
-        {/* Content details - Open by default for active role */}
-        <AnimatePresence initial={false}>
-          {isExpanded && (
-            <motion.div
-              key="details"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.25, ease: "easeInOut" }}
-              className="overflow-hidden"
-            >
-              <div
-                className={`px-5 md:px-7 pb-7 border-t pt-5 ${
-                  darkMode ? "border-white/10" : "border-black/10"
-                }`}
-              >
-                {/* Structured Bullets */}
-                <div className="mb-6">
-                  <p
-                    className={`text-[10px] font-mono tracking-widest mb-3 uppercase ${
-                      darkMode ? "text-white/40" : "text-black/50"
-                    }`}
-                  >
-                    Key Responsibilities & Contributions
-                  </p>
-                  <ul className="space-y-2.5">
-                    {bullets.map((bullet, i) => (
-                      <li
-                        key={i}
-                        className={`text-sm md:text-base leading-relaxed flex items-start gap-2.5 ${
-                          darkMode ? "text-white/70" : "text-black/70"
-                        }`}
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#ff0080] flex-shrink-0 mt-2" />
-                        <span>{bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* Tech stack */}
-                {exp.techStack && exp.techStack.length > 0 && (
-                  <div>
-                    <p
-                      className={`text-[10px] font-mono tracking-widest mb-2.5 uppercase ${
-                        darkMode ? "text-white/40" : "text-black/50"
-                      }`}
-                    >
-                      Technologies Used
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {exp.techStack.map((tech) => (
-                        <span
-                          key={tech}
-                          className={`px-2.5 py-1 text-xs font-mono border ${
-                            darkMode
-                              ? "text-white/70 border-white/15 bg-white/[0.02]"
-                              : "text-black/70 border-black/15 bg-black/[0.02]"
-                          }`}
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        )}
       </div>
     </div>
   );
 }
 
-export default function ExperienceSection({ experiences = [], darkMode }) {
+export default function ExperienceSection({ experiences = [], profile }) {
   const sortedExperiences =
     experiences && experiences.length > 0
       ? [...experiences].sort((a, b) => {
@@ -232,7 +181,6 @@ export default function ExperienceSection({ experiences = [], darkMode }) {
         })
       : [];
 
-  // Current job is expanded by default so recruiter sees experience immediately
   const [expandedId, setExpandedId] = useState(() => {
     const current = sortedExperiences.find((e) => e.isCurrent);
     return current ? current.id : sortedExperiences[0]?.id;
@@ -240,61 +188,40 @@ export default function ExperienceSection({ experiences = [], darkMode }) {
 
   if (!experiences || experiences.length === 0) return null;
 
+  const years = profile?.yearsExperience || 5;
+
   return (
     <section
       id="experience"
-      className={`py-20 md:py-32 px-6 md:px-12 lg:px-24 relative overflow-hidden ${
-        darkMode ? "bg-[#0a0a0a]" : "bg-white"
-      }`}
+      className="py-20 md:py-24 bg-[var(--surface-page)] border-t border-[var(--hairline)]"
     >
-      <div className="max-w-4xl mx-auto relative z-10">
+      <div className="max-w-6xl mx-auto px-6 md:px-12">
         {/* Section marker */}
-        <div className="flex items-center gap-4 mb-8">
-          <span
-            className={`text-xs font-mono tracking-widest ${
-              darkMode ? "text-[#ff0080]" : "text-[#ff0080]"
-            }`}
-          >
+        <div className="flex items-center gap-3 mb-10">
+          <span className="text-xs font-mono tabular-nums text-[var(--brand-ink)]">
             002
           </span>
-          <div
-            className={`w-12 h-px ${darkMode ? "bg-white/20" : "bg-black/20"}`}
-          />
-          <h2
-            className={`text-xs font-mono tracking-widest uppercase font-bold ${
-              darkMode ? "text-white/60" : "text-black/60"
-            }`}
-          >
-            Work History
+          <div className="w-8 h-px bg-[var(--hairline-strong)]" />
+          <h2 className="text-xs font-mono text-[var(--text-secondary)]">
+            Work history
           </h2>
         </div>
 
-        {/* Section heading */}
-        <div className="mb-12 md:mb-16">
-          <h3
-            className={`text-3xl sm:text-4xl md:text-5xl font-black tracking-tight ${
-              darkMode ? "text-white" : "text-black"
-            }`}
-          >
-            Professional <span className="text-[#ff0080]">Experience</span>
+        <div className="mb-12 max-w-2xl">
+          <h3 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+            Professional experience
           </h3>
-          <p
-            className={`text-sm md:text-base mt-2 font-normal ${
-              darkMode ? "text-white/50" : "text-black/60"
-            }`}
-          >
-            5+ years of software engineering across enterprise client solutions
-            and cloud systems.
+          <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-2">
+            {years}+ years of software engineering across enterprise client
+            solutions and cloud systems.
           </p>
         </div>
 
         {/* Timeline */}
-        <div className="relative">
-          {/* Vertical line */}
+        <div className="relative max-w-4xl">
           <div
-            className={`absolute left-[6px] top-6 bottom-4 w-px ${
-              darkMode ? "bg-white/10" : "bg-black/10"
-            }`}
+            aria-hidden="true"
+            className="absolute left-[5px] top-6 bottom-6 w-px bg-[var(--hairline-strong)]"
           />
 
           <div>
@@ -307,7 +234,6 @@ export default function ExperienceSection({ experiences = [], darkMode }) {
                 onToggle={() =>
                   setExpandedId(expandedId === exp.id ? null : exp.id)
                 }
-                darkMode={darkMode}
               />
             ))}
           </div>

@@ -1,8 +1,17 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/apiClient";
-import { Plus, Trash2, Edit, Save, X } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Edit,
+  Save,
+  X,
+  ArrowUpRight,
+  AlertCircle
+} from "lucide-react";
 import { sanitizeFormData } from "@/components/utils/sanitize";
+import { AdminField, AdminArrayField } from "./AdminFields";
 
 const EMPTY_PROJECT = {
   title: "",
@@ -15,74 +24,6 @@ const EMPTY_PROJECT = {
   featured: false,
   order: 0
 };
-
-// ─── Reusable field components ────────────────────────────────────────────────
-
-function Field({ label, value, onChange, multiline, type = "text" }) {
-  return (
-    <div>
-      <label className="block text-xs font-mono text-white/40 tracking-widest mb-1">
-        {label}
-      </label>
-      {multiline ? (
-        <textarea
-          value={value || ""}
-          onChange={(e) => onChange(e.target.value)}
-          rows={3}
-          className="w-full bg-white/5 border border-white/10 px-3 py-2 text-white text-sm font-mono focus:border-[#ff0080] outline-none resize-none transition-colors"
-        />
-      ) : (
-        <input
-          type={type}
-          value={value || ""}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-white/5 border border-white/10 px-3 py-2 text-white text-sm font-mono focus:border-[#ff0080] outline-none transition-colors"
-        />
-      )}
-    </div>
-  );
-}
-
-function ArrayField({ label, value = [], onChange }) {
-  const [input, setInput] = useState("");
-  return (
-    <div>
-      <label className="block text-xs font-mono text-white/40 tracking-widest mb-1">
-        {label}
-      </label>
-      <div className="flex flex-wrap gap-2 mb-2">
-        {value.map((item, i) => (
-          <span
-            key={i}
-            className="flex items-center gap-1 px-2 py-1 bg-white/10 text-white text-xs font-mono"
-          >
-            {item}
-            <button
-              onClick={() => onChange(value.filter((_, j) => j !== i))}
-              className="text-white/40 hover:text-[#ff0080]"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          </span>
-        ))}
-      </div>
-      <input
-        value={input}
-        onChange={(e) => setInput(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && input.trim()) {
-            onChange([...value, input.trim()]);
-            setInput("");
-          }
-        }}
-        placeholder="Type and press Enter"
-        className="w-full bg-white/5 border border-white/10 px-3 py-2 text-white text-sm font-mono focus:border-[#ff0080] outline-none transition-colors placeholder:text-white/20"
-      />
-    </div>
-  );
-}
-
-// ─── Create / Edit form ───────────────────────────────────────────────────────
 
 function ProjectForm({ project, onSave, onCancel }) {
   const [data, setData] = useState(project);
@@ -100,91 +41,87 @@ function ProjectForm({ project, onSave, onCancel }) {
   };
 
   return (
-    <div className="border border-white/10 p-6 space-y-4 bg-white/[0.02]">
+    <div className="rounded-xl border border-[var(--hairline-strong)] bg-[var(--surface-card)] p-6 space-y-4">
       <div className="grid md:grid-cols-2 gap-4">
-        <Field label="TITLE" value={data.title} onChange={set("title")} />
-        <Field
-          label="ORDER"
-          value={String(data.order)}
+        <AdminField label="Title" value={data.title} onChange={set("title")} />
+        <AdminField
+          label="Order"
+          value={String(data.order ?? 0)}
           onChange={(val) => set("order")(Number(val))}
           type="number"
         />
       </div>
 
-      <Field
-        label="SHORT DESCRIPTION"
+      <AdminField
+        label="Short description"
         value={data.description}
         onChange={set("description")}
         multiline
       />
-      <Field
-        label="LONG DESCRIPTION"
+      <AdminField
+        label="Case study details"
         value={data.longDescription}
         onChange={set("longDescription")}
         multiline
       />
 
       <div className="grid md:grid-cols-2 gap-4">
-        <Field
-          label="LIVE URL"
+        <AdminField
+          label="Live URL"
           value={data.liveUrl}
           onChange={set("liveUrl")}
         />
-        <Field
-          label="REPO / GITHUB URL"
+        <AdminField
+          label="Repository URL"
           value={data.repoUrl}
           onChange={set("repoUrl")}
         />
       </div>
 
-      <ArrayField
-        label="TECH STACK (press Enter)"
+      <AdminArrayField
+        label="Tech stack"
         value={data.techStack}
         onChange={set("techStack")}
       />
-      <ArrayField
-        label="TAGS (press Enter)"
-        value={data.tags}
-        onChange={set("tags")}
-      />
+      <AdminArrayField label="Tags" value={data.tags} onChange={set("tags")} />
 
-      <div className="flex items-center gap-3">
+      <label className="inline-flex items-center gap-2.5 text-sm text-[var(--text-secondary)] cursor-pointer">
         <input
           type="checkbox"
-          id="featured"
           checked={!!data.featured}
           onChange={(e) => set("featured")(e.target.checked)}
-          className="accent-[#ff0080]"
+          className="rounded border-[var(--hairline-strong)] accent-[var(--brand-fill)]"
         />
-        <label htmlFor="featured" className="text-xs font-mono text-white/60">
-          FEATURED PROJECT
-        </label>
-      </div>
+        Featured project
+      </label>
 
       <div className="flex gap-3 pt-2">
         <button
+          type="button"
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center gap-2 px-6 py-2 bg-[#ff0080] text-white font-mono text-xs tracking-wider hover:bg-[#ff0080]/80 transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-[var(--brand-fill)] hover:bg-[var(--brand-fill-hover)] text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
         >
-          <Save className="w-3 h-3" /> {saving ? "SAVING..." : "SAVE"}
+          <Save className="w-4 h-4" strokeWidth={1.5} />
+          {saving ? "Saving..." : "Save"}
         </button>
         <button
+          type="button"
           onClick={onCancel}
-          className="flex items-center gap-2 px-6 py-2 border border-white/20 text-white/60 font-mono text-xs tracking-wider hover:border-white hover:text-white transition-colors"
+          className="inline-flex items-center gap-2 h-9 px-4 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-page)] hover:bg-[var(--surface-raised)] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
         >
-          <X className="w-3 h-3" /> CANCEL
+          <X className="w-4 h-4" strokeWidth={1.5} />
+          Cancel
         </button>
       </div>
     </div>
   );
 }
 
-// ─── Main component ───────────────────────────────────────────────────────────
-
 export default function ProjectsManager() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(null);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   const { data: response = {}, isLoading } = useQuery({
     queryKey: ["projects"],
@@ -195,6 +132,7 @@ export default function ProjectsManager() {
   const sorted = [...projects].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
   const handleSave = async (data) => {
+    setErrorMsg(null);
     const clean = sanitizeFormData(data, {
       title: "text",
       description: "multiline",
@@ -207,29 +145,52 @@ export default function ProjectsManager() {
       featured: "boolean"
     });
 
-    if (editing === "new") {
-      await api.post("/api/projects", clean);
-    } else {
-      await api.patch(`/api/projects/${editing}`, clean);
+    try {
+      if (editing === "new") {
+        await api.post("/api/projects", clean);
+      } else {
+        await api.patch(`/api/projects/${editing}`, clean);
+      }
+      qc.invalidateQueries({ queryKey: ["projects"] });
+      setEditing(null);
+    } catch (err) {
+      setErrorMsg(err.message || "Failed to save project.");
     }
-    qc.invalidateQueries({ queryKey: ["projects"] });
-    setEditing(null);
   };
 
   const handleDelete = async (id) => {
     if (!confirm("Delete this project?")) return;
-    await api.del(`/api/projects/${id}`);
-    qc.invalidateQueries({ queryKey: ["projects"] });
+    setErrorMsg(null);
+    try {
+      await api.del(`/api/projects/${id}`);
+      qc.invalidateQueries({ queryKey: ["projects"] });
+    } catch (err) {
+      setErrorMsg(err.message || "Failed to delete project.");
+    }
   };
 
   return (
     <div className="space-y-4">
-      <button
-        onClick={() => setEditing("new")}
-        className="flex items-center gap-2 px-6 py-2 border border-[#ff0080] text-[#ff0080] font-mono text-xs tracking-wider hover:bg-[#ff0080] hover:text-white transition-colors"
-      >
-        <Plus className="w-4 h-4" /> ADD PROJECT
-      </button>
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setEditing("new")}
+          className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-[var(--brand-fill)] hover:bg-[var(--brand-fill-hover)] text-white text-sm font-medium transition-colors duration-150"
+        >
+          <Plus className="w-4 h-4" strokeWidth={1.5} />
+          Add project
+        </button>
+      </div>
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-lg border border-[var(--negative)]/30 bg-[var(--negative)]/10 flex items-center gap-2.5 text-xs text-[var(--negative)]"
+        >
+          <AlertCircle className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
       {editing === "new" && (
         <ProjectForm
@@ -240,45 +201,52 @@ export default function ProjectsManager() {
       )}
 
       {isLoading && (
-        <p className="text-white/40 text-xs font-mono">Loading...</p>
+        <p className="text-[var(--text-muted)] text-xs font-mono">
+          Loading projects...
+        </p>
       )}
 
-      <div className="space-y-3">
+      <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] divide-y divide-[var(--hairline)]">
         {sorted.map((p) => (
           <div key={p.id}>
             {editing === p.id ? (
-              <ProjectForm
-                project={p}
-                onSave={handleSave}
-                onCancel={() => setEditing(null)}
-              />
+              <div className="p-4">
+                <ProjectForm
+                  project={p}
+                  onSave={handleSave}
+                  onCancel={() => setEditing(null)}
+                />
+              </div>
             ) : (
-              <div className="flex items-center justify-between p-4 border border-white/10 hover:border-white/20 transition-colors group">
-                <div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-white font-medium">{p.title}</span>
+              <div className="flex items-center justify-between gap-4 p-4 hover:bg-[var(--surface-raised)]/40 transition-colors duration-150">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-[var(--text-primary)]">
+                      {p.title}
+                    </span>
                     {p.featured && (
-                      <span className="px-2 py-0.5 bg-[#ff0080]/20 text-[#ff0080] text-[10px] font-mono">
-                        FEATURED
+                      <span className="px-2 py-0.5 rounded text-xs font-mono bg-[var(--brand-soft)] text-[var(--brand-ink)]">
+                        Featured
                       </span>
                     )}
-                    <span className="text-white/20 text-[10px] font-mono">
+                    <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
                       #{p.order}
                     </span>
                   </div>
-                  <p className="text-white/40 text-xs mt-0.5 line-clamp-1">
+                  <p className="text-xs text-[var(--text-secondary)] mt-1 line-clamp-1">
                     {p.description}
                   </p>
                   {(p.liveUrl || p.repoUrl) && (
-                    <div className="flex gap-3 mt-1">
+                    <div className="flex gap-4 mt-1.5">
                       {p.liveUrl && (
                         <a
                           href={p.liveUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[#ff0080] text-[10px] font-mono hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-mono text-[var(--brand-ink)] hover:underline"
                         >
-                          Live ↗
+                          Live
+                          <ArrowUpRight className="w-3 h-3" strokeWidth={1.5} />
                         </a>
                       )}
                       {p.repoUrl && (
@@ -286,26 +254,32 @@ export default function ProjectsManager() {
                           href={p.repoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-white/40 text-[10px] font-mono hover:text-white"
+                          className="inline-flex items-center gap-1 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         >
-                          Repo ↗
+                          Repo
+                          <ArrowUpRight className="w-3 h-3" strokeWidth={1.5} />
                         </a>
                       )}
                     </div>
                   )}
                 </div>
-                <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+
+                <div className="flex items-center gap-1 flex-shrink-0">
                   <button
+                    type="button"
                     onClick={() => setEditing(p.id)}
-                    className="p-2 text-white/40 hover:text-white transition-colors"
+                    aria-label={`Edit ${p.title}`}
+                    className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-raised)] transition-colors duration-150"
                   >
-                    <Edit className="w-4 h-4" />
+                    <Edit className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleDelete(p.id)}
-                    className="p-2 text-white/40 hover:text-[#ff0080] transition-colors"
+                    aria-label={`Delete ${p.title}`}
+                    className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--negative)] hover:bg-[var(--surface-raised)] transition-colors duration-150"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>

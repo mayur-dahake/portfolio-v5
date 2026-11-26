@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/apiClient";
+import { useTheme } from "@/hooks/useTheme";
 import {
   fallbackProfile,
   fallbackExperiences,
@@ -18,34 +18,16 @@ import ContactSection from "@/components/portfolio/ContactSection";
 import Footer from "@/components/portfolio/Footer";
 import SEOHead, { PortfolioSchema } from "@/components/portfolio/SEOHead";
 import ScrollProgressBar from "@/components/portfolio/ScrollProgressBar";
-import LoadingSkeleton from "@/components/portfolio/LoadingSkeleton";
 
 export default function Home() {
-  const [darkMode, setDarkMode] = useState(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("portfolio-theme");
-      return saved ? saved === "dark" : true;
-    }
-    return true;
-  });
+  const [darkMode, setDarkMode] = useTheme();
 
-  useEffect(() => {
-    localStorage.setItem("portfolio-theme", darkMode ? "dark" : "light");
-    if (darkMode) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-  }, [darkMode]);
-
-  // GET /api/profile returns the singleton profile object directly
-  const { data: profile, isLoading: profileLoading } = useQuery({
+  const { data: profile } = useQuery({
     queryKey: ["profile"],
     queryFn: () => api.get("/api/profile"),
     retry: 1
   });
 
-  // List endpoints return { data: [...], meta: {...} }
   const { data: expResponse } = useQuery({
     queryKey: ["experiences"],
     queryFn: () => api.get("/api/experiences?limit=50&order=asc"),
@@ -74,7 +56,6 @@ export default function Home() {
       ? projResponse.data
       : fallbackProjects;
 
-  // Filter out any unwanted/copied legacy project titles just in case they persist in a cached db
   const projects = rawProjects.filter(
     (p) =>
       !p.title?.toLowerCase().includes("halcyon") &&
@@ -88,55 +69,45 @@ export default function Home() {
 
   const activeProfile = profile || fallbackProfile;
 
-  if (profileLoading && !activeProfile) {
-    return <LoadingSkeleton />;
-  }
-
   return (
-    <div>
+    <div className="min-h-screen bg-[var(--surface-page)] text-[var(--text-primary)] selection:bg-[var(--brand-fill)] selection:text-white">
       <SEOHead profile={activeProfile} />
       <PortfolioSchema profile={activeProfile} projects={projects} />
 
-      {/* Accessible skip link */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-[#ff0080] focus:text-white focus:font-mono focus:text-xs focus:outline-none focus:ring-2 focus:ring-white shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-md focus:bg-[var(--brand-fill)] focus:text-white focus:font-mono focus:text-xs focus:outline-none focus:ring-2 focus:ring-white"
       >
         Skip to main content
       </a>
 
-      <div
-        className="min-h-screen selection:bg-[#ff0080] selection:text-white"
-        style={{ transition: "background-color 0.5s ease, color 0.5s ease" }}
-      >
-        <ScrollProgressBar />
-        <header>
-          <Navigation
-            darkMode={darkMode}
-            setDarkMode={setDarkMode}
-            profile={activeProfile}
-          />
-        </header>
+      <ScrollProgressBar />
 
-        <main id="main-content">
-          <HeroSection
-            profile={activeProfile}
-            darkMode={darkMode}
-            projects={projects}
-          />
-          <AboutSection profile={activeProfile} darkMode={darkMode} />
-          <ExperienceSection experiences={experiences} darkMode={darkMode} />
-          <ProjectsSection
-            projects={projects}
-            darkMode={darkMode}
-            authorName={activeProfile?.fullName}
-          />
-          <SkillsSection skills={skills} darkMode={darkMode} />
-          <ContactSection profile={activeProfile} darkMode={darkMode} />
-        </main>
+      <header>
+        <Navigation
+          darkMode={darkMode}
+          setDarkMode={setDarkMode}
+          profile={activeProfile}
+        />
+      </header>
 
-        <Footer profile={activeProfile} darkMode={darkMode} />
-      </div>
+      <main id="main-content">
+        <HeroSection
+          profile={activeProfile}
+          experiences={experiences}
+          projects={projects}
+        />
+        <AboutSection profile={activeProfile} />
+        <ExperienceSection experiences={experiences} profile={activeProfile} />
+        <ProjectsSection
+          projects={projects}
+          authorName={activeProfile?.fullName}
+        />
+        <SkillsSection skills={skills} profile={activeProfile} />
+        <ContactSection profile={activeProfile} />
+      </main>
+
+      <Footer profile={activeProfile} darkMode={darkMode} />
     </div>
   );
 }

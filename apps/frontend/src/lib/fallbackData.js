@@ -109,7 +109,7 @@ Angular, TypeScript, Node.js, SCSS, HTML
 Packaged as an independent Angular library with standardized import modules, enabling seamless inclusion into enterprise and personal Angular projects.
 
 ### Package / Repository
-Published on npm and hosted on GitHub. (Direct links will be enabled once URLs are provided).
+Packaged as an independent npm module and maintained on GitHub.
 
 ### Outcome
 An active open-source utility that enables rapid assembly of consistent Angular interfaces with reduced boilerplate code.`,

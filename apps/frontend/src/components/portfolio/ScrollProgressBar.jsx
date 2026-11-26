@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 
 export default function ScrollProgressBar() {
   const [progress, setProgress] = useState(0);
@@ -8,20 +7,22 @@ export default function ScrollProgressBar() {
     const handleScroll = () => {
       const totalHeight =
         document.documentElement.scrollHeight - window.innerHeight;
-      const scrolled =
-        totalHeight > 0 ? (window.scrollY / totalHeight) * 100 : 0;
-      setProgress(scrolled);
+      const ratio = totalHeight > 0 ? window.scrollY / totalHeight : 0;
+      setProgress(Math.min(1, Math.max(0, ratio)));
     };
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   return (
-    <div className="fixed top-0 left-0 right-0 h-[2px] z-[200] bg-transparent">
-      <motion.div
-        className="h-full bg-[#ff0080] origin-left"
-        style={{ width: `${progress}%` }}
-        transition={{ ease: "linear", duration: 0.1 }}
+    <div
+      aria-hidden="true"
+      className="fixed top-0 left-0 right-0 h-0.5 z-50 bg-transparent pointer-events-none"
+    >
+      <div
+        className="h-full bg-[var(--brand)] origin-left transition-transform duration-100 ease-out"
+        style={{ transform: `scaleX(${progress})` }}
       />
     </div>
   );

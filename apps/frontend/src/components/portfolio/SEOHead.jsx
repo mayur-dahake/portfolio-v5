@@ -7,9 +7,10 @@ export default function SEOHead({ profile, project = null }) {
     const defaultHeadline =
       profile?.headline ||
       "Full-Stack Software Engineer — .NET Core, Angular & Azure";
+    const years = profile?.yearsExperience || 5;
     const defaultDescription =
       profile?.bio ||
-      "Portfolio of Mayur Dahake, a Full-Stack Software Engineer with 5+ years of experience building scalable enterprise applications, ERP systems, and cloud services using .NET Core, Angular, and Azure.";
+      `Portfolio of ${siteName}, a Full-Stack Software Engineer with ${years}+ years of experience building scalable enterprise applications, ERP systems, and cloud services using .NET Core, Angular, and Azure.`;
     const defaultImage = "https://mayurdahake.vercel.app/og-image.png";
 
     // Dynamic data based on context (project detail vs homepage)

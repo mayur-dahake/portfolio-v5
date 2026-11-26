@@ -1,7 +1,7 @@
 import React from "react";
 
-export function LogoMark({ className = "w-8 h-8", darkMode = true }) {
-  const fillColor = darkMode ? "#FFFFFF" : "#111111";
+export function LogoMark({ className = "w-7 h-7", darkMode = true }) {
+  const fillColor = darkMode ? "#EDEDED" : "#171717";
 
   return (
     <svg
@@ -11,13 +11,10 @@ export function LogoMark({ className = "w-8 h-8", darkMode = true }) {
       className={className}
       aria-hidden="true"
     >
-      {/* Option 1: Left Wing (White in dark mode / Charcoal in light mode) */}
       <path
         d="M 14 14 V 86 H 27.8 V 51.5 L 46.9 72.8 L 58.4 62.7 L 14 14 Z"
         fill={fillColor}
       />
-
-      {/* Option 1: Right Wing (Vibrant Pink #FF0080) */}
       <path
         d="M 86 14 L 51.5 49.5 L 60.7 59.6 L 73 49.5 V 86 H 86 Z"
         fill="#FF0080"
@@ -35,16 +32,12 @@ export default function Logo({
   return (
     <div
       onClick={onClick}
-      className={`inline-flex items-center gap-3 select-none group cursor-pointer transition-opacity hover:opacity-90 ${className}`}
+      className={`inline-flex items-center gap-2.5 select-none transition-opacity duration-150 hover:opacity-85 ${className}`}
     >
-      <LogoMark className="w-8 h-8 flex-shrink-0" darkMode={darkMode} />
+      <LogoMark className="w-7 h-7 flex-shrink-0" darkMode={darkMode} />
       {showText && (
-        <span
-          className={`font-black text-xs sm:text-sm tracking-[0.22em] uppercase font-sans whitespace-nowrap transition-colors ${
-            darkMode ? "text-white" : "text-black"
-          }`}
-        >
-          MAYUR DAHAKE
+        <span className="text-base font-medium tracking-tight text-[var(--text-primary)] whitespace-nowrap">
+          Mayur Dahake
         </span>
       )}
     </div>

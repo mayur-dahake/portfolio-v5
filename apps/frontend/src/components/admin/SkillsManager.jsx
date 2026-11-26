@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/apiClient";
-import { Plus, Trash2, Edit, Save, X } from "lucide-react";
+import { Plus, Trash2, Edit, Save, X, AlertCircle } from "lucide-react";
 import { sanitizeFormData } from "@/components/utils/sanitize";
+import { AdminField } from "./AdminFields";
 
-// Lowercase to match DB values from the seed / backend schema
 const CATEGORIES = [
   "frontend",
   "backend",
@@ -14,6 +14,15 @@ const CATEGORIES = [
   "other"
 ];
 
+const CATEGORY_LABELS = {
+  frontend: "Frontend",
+  backend: "Backend & APIs",
+  database: "Databases",
+  devops: "Cloud & DevOps",
+  tools: "Tools",
+  other: "Other"
+};
+
 const EMPTY_SKILL = {
   name: "",
   category: "frontend",
@@ -21,45 +30,47 @@ const EMPTY_SKILL = {
   order: 0
 };
 
-// ─── Skill row (read view) ────────────────────────────────────────────────────
-
 function SkillRow({ skill, onEdit, onDelete }) {
   return (
-    <div className="flex items-center gap-4 p-3 border border-white/10 hover:border-white/20 group transition-colors">
-      <div className="w-24 text-[10px] font-mono text-[#ff0080] tracking-wider uppercase">
-        {skill.category}
+    <div className="flex items-center gap-4 px-4 py-3 hover:bg-[var(--surface-raised)]/40 transition-colors duration-150">
+      <div className="w-28 text-xs font-mono text-[var(--brand-ink)] flex-shrink-0">
+        {CATEGORY_LABELS[skill.category?.toLowerCase()] || skill.category}
       </div>
-      <div className="flex-1 text-white text-sm">{skill.name}</div>
-      <div className="flex items-center gap-2 w-40">
-        <div className="flex-1 h-1 bg-white/10 rounded-full">
+      <div className="flex-1 text-sm text-[var(--text-primary)] min-w-0 truncate">
+        {skill.name}
+      </div>
+      <div className="flex items-center gap-2.5 w-36 flex-shrink-0">
+        <div className="flex-1 h-1.5 bg-[var(--surface-raised)] rounded-sm overflow-hidden">
           <div
-            className="h-full bg-[#ff0080] rounded-full"
+            className="h-full bg-[var(--brand-fill)] rounded-sm"
             style={{ width: `${skill.proficiency ?? 0}%` }}
           />
         </div>
-        <span className="text-white/40 text-xs font-mono w-8">
+        <span className="text-[var(--text-muted)] text-xs font-mono tabular-nums w-9 text-right">
           {skill.proficiency}%
         </span>
       </div>
-      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="flex items-center gap-1 flex-shrink-0">
         <button
+          type="button"
           onClick={() => onEdit(skill)}
-          className="p-1.5 text-white/40 hover:text-white transition-colors"
+          aria-label={`Edit ${skill.name}`}
+          className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-raised)] transition-colors duration-150"
         >
-          <Edit className="w-3.5 h-3.5" />
+          <Edit className="w-3.5 h-3.5" strokeWidth={1.5} />
         </button>
         <button
+          type="button"
           onClick={() => onDelete(skill.id)}
-          className="p-1.5 text-white/40 hover:text-[#ff0080] transition-colors"
+          aria-label={`Delete ${skill.name}`}
+          className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--negative)] hover:bg-[var(--surface-raised)] transition-colors duration-150"
         >
-          <Trash2 className="w-3.5 h-3.5" />
+          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
         </button>
       </div>
     </div>
   );
 }
-
-// ─── Skill form (create / edit) ───────────────────────────────────────────────
 
 function SkillForm({ skill, onSave, onCancel }) {
   const [data, setData] = useState(skill);
@@ -77,75 +88,70 @@ function SkillForm({ skill, onSave, onCancel }) {
   };
 
   return (
-    <div className="p-4 border border-[#ff0080]/30 bg-[#ff0080]/5 space-y-4">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="col-span-2">
-          <label className="block text-[10px] font-mono text-white/40 tracking-widest mb-1">
-            SKILL NAME
-          </label>
-          <input
+    <div className="rounded-xl border border-[var(--hairline-strong)] bg-[var(--surface-card)] p-5 space-y-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="sm:col-span-2">
+          <AdminField
+            label="Skill name"
             value={data.name}
-            onChange={(e) => set("name")(e.target.value)}
-            className="w-full bg-white/5 border border-white/10 px-3 py-2 text-white text-sm font-mono focus:border-[#ff0080] outline-none transition-colors"
+            onChange={set("name")}
           />
         </div>
 
-        <div>
-          <label className="block text-[10px] font-mono text-white/40 tracking-widest mb-1">
-            CATEGORY
+        <div className="space-y-1.5">
+          <label className="block text-xs font-medium text-[var(--text-secondary)]">
+            Category
           </label>
           <select
-            value={data.category}
+            value={data.category?.toLowerCase() || "frontend"}
             onChange={(e) => set("category")(e.target.value)}
-            className="w-full bg-[#0a0a0a] border border-white/10 px-3 py-2 text-white text-sm font-mono focus:border-[#ff0080] outline-none transition-colors"
+            className="w-full h-10 rounded-md bg-[var(--surface-raised)] border border-[var(--hairline-strong)] px-3 text-[var(--text-primary)] text-sm outline-none transition-colors duration-150 focus-visible:border-[var(--brand)] focus-visible:ring-2 focus-visible:ring-[var(--brand)]/20"
           >
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
-                {c.charAt(0).toUpperCase() + c.slice(1)}
+                {CATEGORY_LABELS[c]}
               </option>
             ))}
           </select>
         </div>
 
-        <div>
-          <label className="block text-[10px] font-mono text-white/40 tracking-widest mb-1">
-            PROFICIENCY %
-          </label>
-          <input
-            type="number"
-            min="1"
-            max="100"
-            value={data.proficiency}
-            onChange={(e) => set("proficiency")(Number(e.target.value))}
-            className="w-full bg-white/5 border border-white/10 px-3 py-2 text-white text-sm font-mono focus:border-[#ff0080] outline-none transition-colors"
-          />
-        </div>
+        <AdminField
+          label="Proficiency (%)"
+          type="number"
+          min={1}
+          max={100}
+          value={data.proficiency}
+          onChange={(val) => set("proficiency")(Number(val))}
+        />
       </div>
 
       <div className="flex gap-3">
         <button
+          type="button"
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center gap-2 px-5 py-2 bg-[#ff0080] text-white font-mono text-xs tracking-wider hover:bg-[#ff0080]/80 transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-[var(--brand-fill)] hover:bg-[var(--brand-fill-hover)] text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
         >
-          <Save className="w-3 h-3" /> {saving ? "SAVING..." : "SAVE"}
+          <Save className="w-4 h-4" strokeWidth={1.5} />
+          {saving ? "Saving..." : "Save"}
         </button>
         <button
+          type="button"
           onClick={onCancel}
-          className="flex items-center gap-2 px-5 py-2 border border-white/20 text-white/60 font-mono text-xs tracking-wider hover:border-white hover:text-white transition-colors"
+          className="inline-flex items-center gap-2 h-9 px-4 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-page)] hover:bg-[var(--surface-raised)] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
         >
-          <X className="w-3 h-3" /> CANCEL
+          <X className="w-4 h-4" strokeWidth={1.5} />
+          Cancel
         </button>
       </div>
     </div>
   );
 }
 
-// ─── Main component ───────────────────────────────────────────────────────────
-
 export default function SkillsManager() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(null);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   const { data: response = {}, isLoading } = useQuery({
     queryKey: ["skills"],
@@ -155,6 +161,7 @@ export default function SkillsManager() {
   const skills = response.data ?? [];
 
   const handleSave = async (data) => {
+    setErrorMsg(null);
     const clean = sanitizeFormData(data, {
       name: "text",
       category: "text",
@@ -162,22 +169,30 @@ export default function SkillsManager() {
       order: "number"
     });
 
-    if (editing === "new") {
-      await api.post("/api/skills", clean);
-    } else {
-      await api.patch(`/api/skills/${editing}`, clean);
+    try {
+      if (editing === "new") {
+        await api.post("/api/skills", clean);
+      } else {
+        await api.patch(`/api/skills/${editing}`, clean);
+      }
+      qc.invalidateQueries({ queryKey: ["skills"] });
+      setEditing(null);
+    } catch (err) {
+      setErrorMsg(err.message || "Failed to save skill.");
     }
-    qc.invalidateQueries({ queryKey: ["skills"] });
-    setEditing(null);
   };
 
   const handleDelete = async (id) => {
     if (!confirm("Delete this skill?")) return;
-    await api.del(`/api/skills/${id}`);
-    qc.invalidateQueries({ queryKey: ["skills"] });
+    setErrorMsg(null);
+    try {
+      await api.del(`/api/skills/${id}`);
+      qc.invalidateQueries({ queryKey: ["skills"] });
+    } catch (err) {
+      setErrorMsg(err.message || "Failed to delete skill.");
+    }
   };
 
-  // Group by category in defined order; skip empty categories
   const grouped = CATEGORIES.reduce((acc, cat) => {
     const catSkills = skills
       .filter((s) => s.category?.toLowerCase() === cat)
@@ -188,12 +203,26 @@ export default function SkillsManager() {
 
   return (
     <div className="space-y-4">
-      <button
-        onClick={() => setEditing("new")}
-        className="flex items-center gap-2 px-6 py-2 border border-[#ff0080] text-[#ff0080] font-mono text-xs tracking-wider hover:bg-[#ff0080] hover:text-white transition-colors"
-      >
-        <Plus className="w-4 h-4" /> ADD SKILL
-      </button>
+      <div>
+        <button
+          type="button"
+          onClick={() => setEditing("new")}
+          className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-[var(--brand-fill)] hover:bg-[var(--brand-fill-hover)] text-white text-sm font-medium transition-colors duration-150"
+        >
+          <Plus className="w-4 h-4" strokeWidth={1.5} />
+          Add skill
+        </button>
+      </div>
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-lg border border-[var(--negative)]/30 bg-[var(--negative)]/10 flex items-center gap-2.5 text-xs text-[var(--negative)]"
+        >
+          <AlertCircle className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
       {editing === "new" && (
         <SkillForm
@@ -204,35 +233,41 @@ export default function SkillsManager() {
       )}
 
       {isLoading && (
-        <p className="text-white/40 text-xs font-mono">Loading...</p>
+        <p className="text-[var(--text-muted)] text-xs font-mono">
+          Loading skills...
+        </p>
       )}
 
-      {Object.entries(grouped).map(([cat, catSkills]) => (
-        <div key={cat}>
-          <div className="text-[10px] font-mono text-white/30 tracking-widest mb-2 mt-4 uppercase">
-            {cat}
+      <div className="space-y-6">
+        {Object.entries(grouped).map(([cat, catSkills]) => (
+          <div key={cat} className="space-y-2">
+            <div className="text-xs font-mono text-[var(--text-muted)]">
+              {CATEGORY_LABELS[cat] || cat}
+            </div>
+            <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] divide-y divide-[var(--hairline)]">
+              {catSkills.map((s) => (
+                <div key={s.id}>
+                  {editing === s.id ? (
+                    <div className="p-4">
+                      <SkillForm
+                        skill={s}
+                        onSave={handleSave}
+                        onCancel={() => setEditing(null)}
+                      />
+                    </div>
+                  ) : (
+                    <SkillRow
+                      skill={s}
+                      onEdit={(sk) => setEditing(sk.id)}
+                      onDelete={handleDelete}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="space-y-1">
-            {catSkills.map((s) => (
-              <div key={s.id}>
-                {editing === s.id ? (
-                  <SkillForm
-                    skill={s}
-                    onSave={handleSave}
-                    onCancel={() => setEditing(null)}
-                  />
-                ) : (
-                  <SkillRow
-                    skill={s}
-                    onEdit={(sk) => setEditing(sk.id)}
-                    onDelete={handleDelete}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

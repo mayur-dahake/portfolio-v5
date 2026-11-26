@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/apiClient";
-import { Plus, Trash2, Edit, Save, X } from "lucide-react";
+import { Plus, Trash2, Edit, Save, X, AlertCircle } from "lucide-react";
 import { sanitizeFormData } from "@/components/utils/sanitize";
+import { AdminField, AdminArrayField } from "./AdminFields";
 
 const EMPTY = {
   company: "",
@@ -15,87 +16,15 @@ const EMPTY = {
   order: 0
 };
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-/** Convert ISO datetime → YYYY-MM-DD for <input type="date"> */
 function toDateInput(iso) {
   if (!iso) return "";
   return iso.slice(0, 10);
 }
 
-/** Convert YYYY-MM-DD from <input type="date"> → ISO string for the API */
 function toISOString(dateStr) {
   if (!dateStr) return undefined;
   return new Date(dateStr).toISOString();
 }
-
-// ─── Reusable field components ───────────────────────────────────────────────
-
-function Field({ label, value, onChange, multiline, type = "text" }) {
-  return (
-    <div>
-      <label className="block text-[10px] font-mono text-white/40 tracking-widest mb-1">
-        {label}
-      </label>
-      {multiline ? (
-        <textarea
-          value={value || ""}
-          onChange={(e) => onChange(e.target.value)}
-          rows={3}
-          className="w-full bg-white/5 border border-white/10 px-3 py-2 text-white text-sm font-mono focus:border-[#ff0080] outline-none resize-none transition-colors"
-        />
-      ) : (
-        <input
-          type={type}
-          value={value || ""}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-white/5 border border-white/10 px-3 py-2 text-white text-sm font-mono focus:border-[#ff0080] outline-none transition-colors"
-        />
-      )}
-    </div>
-  );
-}
-
-function ArrayField({ label, value = [], onChange }) {
-  const [input, setInput] = useState("");
-  return (
-    <div>
-      <label className="block text-[10px] font-mono text-white/40 tracking-widest mb-1">
-        {label}
-      </label>
-      <div className="flex flex-wrap gap-2 mb-2">
-        {value.map((item, i) => (
-          <span
-            key={i}
-            className="flex items-center gap-1 px-2 py-1 bg-white/10 text-white text-xs font-mono"
-          >
-            {item}
-            <button
-              onClick={() => onChange(value.filter((_, j) => j !== i))}
-              className="text-white/40 hover:text-[#ff0080]"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          </span>
-        ))}
-      </div>
-      <input
-        value={input}
-        onChange={(e) => setInput(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && input.trim()) {
-            onChange([...value, input.trim()]);
-            setInput("");
-          }
-        }}
-        placeholder="Type and press Enter"
-        className="w-full bg-white/5 border border-white/10 px-3 py-2 text-white text-sm font-mono focus:border-[#ff0080] outline-none transition-colors placeholder:text-white/20"
-      />
-    </div>
-  );
-}
-
-// ─── Create / Edit form ──────────────────────────────────────────────────────
 
 function ExpForm({ exp, onSave, onCancel }) {
   const [data, setData] = useState({
@@ -118,7 +47,6 @@ function ExpForm({ exp, onSave, onCancel }) {
         order: "number",
         isCurrent: "boolean"
       });
-      // Convert date strings separately (sanitizeFormData 'date' type handles the conversion)
       clean.startDate = toISOString(data.startDate);
       clean.endDate = data.isCurrent ? undefined : toISOString(data.endDate);
       await onSave(clean);
@@ -128,76 +56,85 @@ function ExpForm({ exp, onSave, onCancel }) {
   };
 
   return (
-    <div className="border border-[#ff0080]/30 bg-[#ff0080]/5 p-5 space-y-4">
+    <div className="rounded-xl border border-[var(--hairline-strong)] bg-[var(--surface-card)] p-6 space-y-4">
       <div className="grid md:grid-cols-2 gap-4">
-        <Field label="COMPANY" value={data.company} onChange={set("company")} />
-        <Field
-          label="ROLE / TITLE"
+        <AdminField
+          label="Company"
+          value={data.company}
+          onChange={set("company")}
+        />
+        <AdminField
+          label="Role / Title"
           value={data.title}
           onChange={set("title")}
         />
-        <Field
-          label="START DATE"
+        <AdminField
+          label="Start date"
           value={data.startDate}
           onChange={set("startDate")}
           type="date"
         />
         {!data.isCurrent && (
-          <Field
-            label="END DATE"
+          <AdminField
+            label="End date"
             value={data.endDate}
             onChange={set("endDate")}
             type="date"
           />
         )}
       </div>
-      <div className="flex items-center gap-3">
+
+      <label className="inline-flex items-center gap-2.5 text-sm text-[var(--text-secondary)] cursor-pointer">
         <input
           type="checkbox"
-          id="isCurrent"
           checked={!!data.isCurrent}
           onChange={(e) => set("isCurrent")(e.target.checked)}
-          className="accent-[#ff0080]"
+          className="rounded border-[var(--hairline-strong)] accent-[var(--brand-fill)]"
         />
-        <label htmlFor="isCurrent" className="text-xs font-mono text-white/60">
-          CURRENTLY WORKING HERE
-        </label>
-      </div>
-      <Field
-        label="DESCRIPTION"
+        Currently working here
+      </label>
+
+      <AdminField
+        label="Description"
+        hint="one bullet per line supported"
         value={data.description}
         onChange={set("description")}
         multiline
       />
-      <ArrayField
-        label="TECH STACK (press Enter)"
+
+      <AdminArrayField
+        label="Tech stack"
         value={data.techStack}
         onChange={set("techStack")}
       />
-      <div className="flex gap-3">
+
+      <div className="flex gap-3 pt-2">
         <button
+          type="button"
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center gap-2 px-6 py-2 bg-[#ff0080] text-white font-mono text-xs tracking-wider hover:bg-[#ff0080]/80 transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-[var(--brand-fill)] hover:bg-[var(--brand-fill-hover)] text-white text-sm font-medium transition-colors duration-150 disabled:opacity-50"
         >
-          <Save className="w-3 h-3" /> {saving ? "SAVING..." : "SAVE"}
+          <Save className="w-4 h-4" strokeWidth={1.5} />
+          {saving ? "Saving..." : "Save"}
         </button>
         <button
+          type="button"
           onClick={onCancel}
-          className="flex items-center gap-2 px-6 py-2 border border-white/20 text-white/60 font-mono text-xs tracking-wider hover:border-white hover:text-white transition-colors"
+          className="inline-flex items-center gap-2 h-9 px-4 rounded-md border border-[var(--hairline-strong)] bg-[var(--surface-page)] hover:bg-[var(--surface-raised)] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
         >
-          <X className="w-3 h-3" /> CANCEL
+          <X className="w-4 h-4" strokeWidth={1.5} />
+          Cancel
         </button>
       </div>
     </div>
   );
 }
 
-// ─── Main component ──────────────────────────────────────────────────────────
-
 export default function ExperienceManager() {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(null);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   const { data: response = {}, isLoading } = useQuery({
     queryKey: ["experiences"],
@@ -213,29 +150,53 @@ export default function ExperienceManager() {
   });
 
   const handleSave = async (clean) => {
-    if (editing === "new") {
-      await api.post("/api/experiences", clean);
-    } else {
-      await api.patch(`/api/experiences/${editing}`, clean);
+    setErrorMsg(null);
+    try {
+      if (editing === "new") {
+        await api.post("/api/experiences", clean);
+      } else {
+        await api.patch(`/api/experiences/${editing}`, clean);
+      }
+      qc.invalidateQueries({ queryKey: ["experiences"] });
+      setEditing(null);
+    } catch (err) {
+      setErrorMsg(err.message || "Failed to save experience.");
     }
-    qc.invalidateQueries({ queryKey: ["experiences"] });
-    setEditing(null);
   };
 
   const handleDelete = async (id) => {
     if (!confirm("Delete this experience?")) return;
-    await api.del(`/api/experiences/${id}`);
-    qc.invalidateQueries({ queryKey: ["experiences"] });
+    setErrorMsg(null);
+    try {
+      await api.del(`/api/experiences/${id}`);
+      qc.invalidateQueries({ queryKey: ["experiences"] });
+    } catch (err) {
+      setErrorMsg(err.message || "Failed to delete experience.");
+    }
   };
 
   return (
     <div className="space-y-4">
-      <button
-        onClick={() => setEditing("new")}
-        className="flex items-center gap-2 px-6 py-2 border border-[#ff0080] text-[#ff0080] font-mono text-xs tracking-wider hover:bg-[#ff0080] hover:text-white transition-colors"
-      >
-        <Plus className="w-4 h-4" /> ADD EXPERIENCE
-      </button>
+      <div>
+        <button
+          type="button"
+          onClick={() => setEditing("new")}
+          className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-[var(--brand-fill)] hover:bg-[var(--brand-fill-hover)] text-white text-sm font-medium transition-colors duration-150"
+        >
+          <Plus className="w-4 h-4" strokeWidth={1.5} />
+          Add experience
+        </button>
+      </div>
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-lg border border-[var(--negative)]/30 bg-[var(--negative)]/10 flex items-center gap-2.5 text-xs text-[var(--negative)]"
+        >
+          <AlertCircle className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
       {editing === "new" && (
         <ExpForm
@@ -246,32 +207,36 @@ export default function ExperienceManager() {
       )}
 
       {isLoading && (
-        <p className="text-white/40 text-xs font-mono">Loading...</p>
+        <p className="text-[var(--text-muted)] text-xs font-mono">
+          Loading experience...
+        </p>
       )}
 
-      <div className="space-y-2">
+      <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] divide-y divide-[var(--hairline)]">
         {sorted.map((exp) => (
           <div key={exp.id}>
             {editing === exp.id ? (
-              <ExpForm
-                exp={exp}
-                onSave={handleSave}
-                onCancel={() => setEditing(null)}
-              />
+              <div className="p-4">
+                <ExpForm
+                  exp={exp}
+                  onSave={handleSave}
+                  onCancel={() => setEditing(null)}
+                />
+              </div>
             ) : (
-              <div className="flex items-center justify-between p-4 border border-white/10 hover:border-white/20 group transition-colors">
+              <div className="flex items-center justify-between gap-4 p-4 hover:bg-[var(--surface-raised)]/40 transition-colors duration-150">
                 <div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-white font-medium">
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-sm font-medium text-[var(--text-primary)]">
                       {exp.company}
                     </span>
                     {exp.isCurrent && (
-                      <span className="px-2 py-0.5 bg-green-500/20 text-green-400 text-[10px] font-mono">
-                        CURRENT
+                      <span className="px-2 py-0.5 rounded text-xs font-mono bg-[var(--positive)]/15 text-[var(--positive)]">
+                        Current
                       </span>
                     )}
                   </div>
-                  <p className="text-white/40 text-xs mt-0.5">
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5 font-mono tabular-nums">
                     {exp.title} · {exp.startDate?.slice(0, 7)}
                     {exp.isCurrent
                       ? " — Present"
@@ -280,18 +245,23 @@ export default function ExperienceManager() {
                         : ""}
                   </p>
                 </div>
-                <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+
+                <div className="flex items-center gap-1 flex-shrink-0">
                   <button
+                    type="button"
                     onClick={() => setEditing(exp.id)}
-                    className="p-2 text-white/40 hover:text-white transition-colors"
+                    aria-label={`Edit ${exp.company}`}
+                    className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-raised)] transition-colors duration-150"
                   >
-                    <Edit className="w-4 h-4" />
+                    <Edit className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleDelete(exp.id)}
-                    className="p-2 text-white/40 hover:text-[#ff0080] transition-colors"
+                    aria-label={`Delete ${exp.company}`}
+                    className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--negative)] hover:bg-[var(--surface-raised)] transition-colors duration-150"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>

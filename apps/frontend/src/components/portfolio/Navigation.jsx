@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Sun, Moon, FileText } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import { verifyResumeLink } from "@/lib/resume";
 import Logo from "./Logo";
 
 const navItems = [
@@ -20,34 +20,10 @@ export default function Navigation({ darkMode, setDarkMode, profile }) {
 
   const resumeUrl = profile?.resumeUrl || "/resume.pdf";
 
-  const handleResumeClick = async (e) => {
-    if (resumeUrl.startsWith("/") || resumeUrl.includes("resume.pdf")) {
-      try {
-        const res = await fetch(resumeUrl, { method: "HEAD" });
-        if (!res.ok) {
-          e.preventDefault();
-          toast({
-            title: "Resume Document Updating",
-            description:
-              "Please reach out directly via email or LinkedIn for the latest CV."
-          });
-        }
-      } catch {
-        e.preventDefault();
-        toast({
-          title: "Resume Document Updating",
-          description:
-            "Please reach out directly via email or LinkedIn for the latest CV."
-        });
-      }
-    }
-  };
-
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 100);
+      setScrolled(window.scrollY > 40);
 
-      // Determine active section via IntersectionObserver-style scroll check
       const sectionIds = navItems.map((i) => i.href.replace("#", ""));
       let current = "";
       for (const id of sectionIds) {
@@ -59,11 +35,11 @@ export default function Navigation({ darkMode, setDarkMode, profile }) {
       }
       setActiveSection(current);
     };
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Dismiss mobile menu on Escape and lock background scroll
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
@@ -88,31 +64,25 @@ export default function Navigation({ darkMode, setDarkMode, profile }) {
 
   return (
     <>
-      {/* Fixed nav */}
-      <motion.nav
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
+      <nav
+        aria-label="Primary"
+        className={`fixed top-0 left-0 right-0 z-50 transition-[background-color,border-color] duration-150 ${
           scrolled
-            ? darkMode
-              ? "bg-[#0a0a0a]/90 backdrop-blur-md"
-              : "bg-white/90 backdrop-blur-md"
-            : ""
+            ? "bg-[var(--surface-page)]/90 backdrop-blur-md border-b border-[var(--hairline)]"
+            : "bg-transparent border-b border-transparent"
         }`}
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.6 }}
       >
-        <div className="px-6 md:px-12 lg:px-24 h-20 flex items-center justify-between">
-          {/* Brand Logo */}
+        <div className="max-w-6xl mx-auto px-6 md:px-12 h-16 flex items-center justify-between">
           <a
             href="#"
             aria-label="Mayur Dahake - Back to top"
-            className="flex items-center focus-visible:ring-2 focus-visible:ring-[#ff0080] focus-visible:outline-none rounded"
+            className="flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
           >
             <Logo darkMode={darkMode} showText={true} />
           </a>
 
-          {/* Desktop nav */}
-          <div className="hidden md:flex items-center gap-8">
+          {/* Desktop navigation */}
+          <div className="hidden md:flex items-center gap-6">
             {navItems.map((item) => {
               const isActive = activeSection === item.href.replace("#", "");
               return (
@@ -121,83 +91,71 @@ export default function Navigation({ darkMode, setDarkMode, profile }) {
                   onClick={() => scrollToSection(item.href)}
                   aria-label={`Navigate to ${item.label} section`}
                   aria-current={isActive ? "true" : undefined}
-                  className={`group text-sm font-medium transition-colors relative ${
+                  className={`relative py-1 text-sm font-normal transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] rounded ${
                     isActive
-                      ? darkMode
-                        ? "text-white"
-                        : "text-black"
-                      : darkMode
-                        ? "text-white/50 hover:text-white"
-                        : "text-black/60 hover:text-black"
+                      ? "text-[var(--text-primary)] font-medium"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  <span className="text-[10px] font-mono text-[#ff0080] mr-1">
+                  <span className="text-xs font-mono tabular-nums text-[var(--brand-ink)] mr-1.5">
                     {item.num}
                   </span>
                   {item.label}
                   {isActive && (
-                    <motion.div
-                      layoutId="nav-active"
-                      className="absolute -bottom-1 left-0 right-0 h-px bg-[#ff0080]"
-                      transition={{
-                        type: "spring",
-                        stiffness: 380,
-                        damping: 30
-                      }}
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--brand)]"
                     />
                   )}
                 </button>
               );
             })}
 
+            <div className="h-4 w-px bg-[var(--hairline)]" aria-hidden="true" />
+
             <button
               onClick={() => setDarkMode(!darkMode)}
               aria-label={
                 darkMode ? "Switch to light theme" : "Switch to dark theme"
               }
-              className={`w-10 h-10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-[#ff0080] focus-visible:outline-none rounded ${
-                darkMode
-                  ? "text-white/50 hover:text-[#ff0080]"
-                  : "text-black/60 hover:text-[#ff0080]"
-              }`}
+              className="w-9 h-9 rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-raised)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
             >
               {darkMode ? (
-                <Sun className="w-4 h-4" />
+                <Sun className="w-4 h-4" strokeWidth={1.5} />
               ) : (
-                <Moon className="w-4 h-4" />
+                <Moon className="w-4 h-4" strokeWidth={1.5} />
               )}
             </button>
 
             <a
               href={resumeUrl}
-              onClick={handleResumeClick}
+              onClick={(e) => verifyResumeLink(e, resumeUrl, toast)}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Download or view resume PDF"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold tracking-wider border border-[#ff0080]/40 text-[#ff0080] hover:bg-[#ff0080]/10 rounded transition-all duration-300 focus-visible:ring-2 focus-visible:ring-[#ff0080] focus-visible:outline-none"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-md text-sm font-medium border border-[var(--hairline-strong)] bg-[var(--surface-card)] text-[var(--text-primary)] hover:border-[var(--brand)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
             >
-              <FileText className="w-3.5 h-3.5" />
-              RESUME
+              <FileText
+                className="w-4 h-4 text-[var(--text-secondary)]"
+                strokeWidth={1.5}
+              />
+              Resume
             </a>
           </div>
 
-          {/* Mobile menu button */}
+          {/* Mobile controls */}
           <div className="flex items-center gap-2 md:hidden">
             <button
               onClick={() => setDarkMode(!darkMode)}
               aria-label={
                 darkMode ? "Switch to light theme" : "Switch to dark theme"
               }
-              className={`w-10 h-10 flex items-center justify-center transition-colors ${
-                darkMode
-                  ? "text-white/70 hover:text-[#ff0080]"
-                  : "text-black/70 hover:text-[#ff0080]"
-              }`}
+              className="w-9 h-9 rounded-md flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-raised)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
             >
               {darkMode ? (
-                <Sun className="w-4 h-4" />
+                <Sun className="w-4 h-4" strokeWidth={1.5} />
               ) : (
-                <Moon className="w-4 h-4" />
+                <Moon className="w-4 h-4" strokeWidth={1.5} />
               )}
             </button>
             <button
@@ -205,87 +163,72 @@ export default function Navigation({ darkMode, setDarkMode, profile }) {
               aria-label="Open menu"
               aria-expanded={isOpen}
               aria-controls="mobile-menu"
-              className={`w-10 h-10 flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-[#ff0080] focus-visible:outline-none ${
-                darkMode ? "text-white" : "text-black"
-              }`}
+              className="w-9 h-9 rounded-md flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--surface-raised)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-5 h-5" strokeWidth={1.5} />
             </button>
           </div>
         </div>
-      </motion.nav>
+      </nav>
 
-      {/* Full screen mobile menu */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            id="mobile-menu"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mobile Navigation"
-            className="fixed inset-0 z-[100] bg-[#0a0a0a] flex flex-col"
-            initial={{ clipPath: "circle(0% at calc(100% - 40px) 40px)" }}
-            animate={{ clipPath: "circle(150% at calc(100% - 40px) 40px)" }}
-            exit={{ clipPath: "circle(0% at calc(100% - 40px) 40px)" }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {/* Close button */}
-            <div className="px-6 h-20 flex items-center justify-between">
-              <Logo darkMode={true} showText={true} />
+      {/* Mobile navigation overlay */}
+      {isOpen && (
+        <div
+          id="mobile-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation"
+          className="fixed inset-0 z-[100] bg-[var(--surface-page)] flex flex-col"
+        >
+          <div className="px-6 h-16 flex items-center justify-between border-b border-[var(--hairline)]">
+            <Logo darkMode={darkMode} showText={true} />
+            <button
+              onClick={() => setIsOpen(false)}
+              aria-label="Close menu"
+              className="w-9 h-9 rounded-md flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--surface-raised)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)]"
+            >
+              <X className="w-5 h-5" strokeWidth={1.5} />
+            </button>
+          </div>
+
+          <div className="flex-1 flex flex-col justify-center px-6 gap-2">
+            {navItems.map((item) => (
               <button
-                onClick={() => setIsOpen(false)}
-                aria-label="Close menu"
-                className="w-10 h-10 flex items-center justify-center text-white focus-visible:ring-2 focus-visible:ring-[#ff0080] focus-visible:outline-none"
+                key={item.label}
+                onClick={() => scrollToSection(item.href)}
+                className="py-3 text-left flex items-baseline gap-4 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] rounded-md"
               >
-                <X className="w-5 h-5" />
+                <span className="text-xs font-mono tabular-nums text-[var(--brand-ink)]">
+                  {item.num}
+                </span>
+                <span className="text-2xl font-medium text-[var(--text-primary)] group-hover:text-[var(--brand-ink)] transition-colors duration-150">
+                  {item.label}
+                </span>
               </button>
-            </div>
+            ))}
 
-            {/* Nav items */}
-            <div className="flex-1 flex flex-col justify-center px-6">
-              {navItems.map((item, index) => (
-                <motion.button
-                  key={item.label}
-                  onClick={() => scrollToSection(item.href)}
-                  className="py-4 text-left group"
-                  initial={{ opacity: 0, x: -50 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.1 + index * 0.05 }}
-                >
-                  <span className="text-xs font-mono text-[#ff0080] block mb-1">
-                    {item.num}
-                  </span>
-                  <span className="text-4xl font-black text-white group-hover:text-[#ff0080] transition-colors">
-                    {item.label}
-                  </span>
-                </motion.button>
-              ))}
-
-              <motion.div
-                className="pt-6 mt-4 border-t border-white/10"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4 }}
+            <div className="pt-6 mt-4 border-t border-[var(--hairline)]">
+              <a
+                href={resumeUrl}
+                onClick={(e) => {
+                  setIsOpen(false);
+                  verifyResumeLink(e, resumeUrl, toast);
+                }}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Download resume PDF"
+                className="inline-flex items-center gap-2 h-11 px-5 rounded-md text-sm font-medium border border-[var(--hairline-strong)] bg-[var(--surface-card)] text-[var(--text-primary)] hover:border-[var(--brand)] transition-colors duration-150"
               >
-                <a
-                  href={resumeUrl}
-                  onClick={(e) => {
-                    setIsOpen(false);
-                    handleResumeClick(e);
-                  }}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Download resume PDF"
-                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-mono font-semibold tracking-wider border border-[#ff0080] text-[#ff0080] hover:bg-[#ff0080]/10 rounded transition-colors focus-visible:ring-2 focus-visible:ring-[#ff0080] focus-visible:outline-none"
-                >
-                  <FileText className="w-4 h-4" />
-                  RESUME (PDF)
-                </a>
-              </motion.div>
+                <FileText
+                  className="w-4 h-4 text-[var(--text-secondary)]"
+                  strokeWidth={1.5}
+                />
+                Resume (PDF)
+              </a>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
     </>
   );
 }

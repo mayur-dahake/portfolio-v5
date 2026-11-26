@@ -1,325 +1,163 @@
 import React from "react";
-import {
-  MapPin,
-  Download,
-  ArrowUpRight,
-  Layers,
-  Shield,
-  Zap,
-  Database
-} from "lucide-react";
-import { useToast } from "@/components/ui/use-toast";
+import { MapPin, ArrowUpRight, Mail, Globe, Briefcase } from "lucide-react";
 
-const architecturePillars = [
+const deliveryFocus = [
   {
-    icon: Layers,
-    title: "Layered Architecture",
-    desc: "Clear separation of concerns across presentation, business logic, and database access layers."
+    code: "01",
+    title: "Layered service boundaries",
+    desc: "Clean separation across Angular UI state, ASP.NET Web API contracts, and SQL Server repositories."
   },
   {
-    icon: Database,
-    title: "DB Optimization",
-    desc: "Structured schemas, stored procedures, and query tuning for reliable enterprise data operations."
+    code: "02",
+    title: "Database query discipline",
+    desc: "Normalized relational schemas, stored procedures, and index-aware queries for operational workloads."
   },
   {
-    icon: Shield,
-    title: "Security & Validation",
-    desc: "Role-based authorization concepts, strict input validation, and secure RESTful endpoint contracts."
+    code: "03",
+    title: "Predictable API contracts",
+    desc: "Role-based authorization, strict input validation, and structured error handling across endpoints."
   },
   {
-    icon: Zap,
-    title: "Reliable Delivery",
-    desc: "Asynchronous programming patterns and structured error handling across web applications."
+    code: "04",
+    title: "Production maintainability",
+    desc: "Root-cause debugging, async reliability, and incremental Azure deployments without regressions."
   }
 ];
 
-export default function AboutSection({ profile, darkMode }) {
-  const { toast } = useToast();
-
+export default function AboutSection({ profile }) {
   if (!profile) return null;
 
-  const resumeUrl = profile.resumeUrl || "/resume.pdf";
-
-  const handleResumeClick = async (e) => {
-    if (resumeUrl.startsWith("/") || resumeUrl.includes("resume.pdf")) {
-      try {
-        const res = await fetch(resumeUrl, { method: "HEAD" });
-        if (!res.ok) {
-          e.preventDefault();
-          toast({
-            title: "Resume Document Updating",
-            description:
-              "Please reach out directly via email or LinkedIn for the latest CV."
-          });
-        }
-      } catch {
-        e.preventDefault();
-        toast({
-          title: "Resume Document Updating",
-          description:
-            "Please reach out directly via email or LinkedIn for the latest CV."
-        });
-      }
+  const metadataRows = [
+    profile.location && {
+      icon: MapPin,
+      label: "Location",
+      value: profile.location
+    },
+    profile.yearsExperience && {
+      icon: Briefcase,
+      label: "Experience",
+      value: `${profile.yearsExperience}+ years`
+    },
+    profile.email && {
+      icon: Mail,
+      label: "Email",
+      value: profile.email,
+      href: `mailto:${profile.email}`
+    },
+    profile.website && {
+      icon: Globe,
+      label: "Website",
+      value: profile.website,
+      href: profile.website,
+      external: true
     }
-  };
+  ].filter(Boolean);
 
   return (
     <section
       id="about"
-      className={`py-20 md:py-32 px-6 md:px-12 lg:px-24 relative overflow-hidden ${
-        darkMode ? "bg-[#0d0d0d]" : "bg-[#f8fafc]"
-      }`}
+      className="py-20 md:py-24 bg-[var(--surface-page)] border-t border-[var(--hairline)]"
     >
-      <div className="max-w-6xl mx-auto relative z-10">
+      <div className="max-w-6xl mx-auto px-6 md:px-12">
         {/* Section marker */}
-        <div className="flex items-center gap-4 mb-12">
-          <span
-            className={`text-xs font-mono tracking-widest ${
-              darkMode ? "text-[#ff0080]" : "text-[#ff0080]"
-            }`}
-          >
+        <div className="flex items-center gap-3 mb-10">
+          <span className="text-xs font-mono tabular-nums text-[var(--brand-ink)]">
             001
           </span>
-          <div
-            className={`w-12 h-px ${darkMode ? "bg-white/20" : "bg-black/20"}`}
-          />
-          <h2
-            className={`text-xs font-mono tracking-widest uppercase font-bold ${
-              darkMode ? "text-white/60" : "text-black/60"
-            }`}
-          >
-            About & Approach
+          <div className="w-8 h-px bg-[var(--hairline-strong)]" />
+          <h2 className="text-xs font-mono text-[var(--text-secondary)]">
+            About & approach
           </h2>
         </div>
 
-        <div className="grid lg:grid-cols-12 gap-10 md:gap-16 items-start">
-          {/* Left column - professional bio statement */}
-          <div className="lg:col-span-7">
-            <h3
-              className={`text-2xl sm:text-3xl md:text-4xl font-bold leading-tight mb-6 ${
-                darkMode ? "text-white" : "text-black"
-              }`}
-            >
-              Engineering enterprise software with a focus on{" "}
-              <span className="text-[#ff0080]">stability, clean structure</span>
-              , and long-term maintainability.
+        <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Narrative */}
+          <div className="lg:col-span-7 space-y-5">
+            <h3 className="text-2xl sm:text-3xl font-medium tracking-[-0.015em] leading-snug text-[var(--text-primary)]">
+              Engineering enterprise software for stability, clear structure,
+              and long-term maintainability.
             </h3>
-            <p
-              className={`text-base md:text-lg leading-relaxed mb-6 font-normal ${
-                darkMode ? "text-white/70" : "text-black/70"
-              }`}
-            >
+
+            <p className="text-base text-[var(--text-secondary)] leading-relaxed">
               {profile.bio ||
                 "Full-Stack Software Engineer with 5+ years of experience engineering enterprise web applications, ERP platforms, and cloud backend services at Saviant and Birlasoft. Specialized in .NET Core APIs, Angular frontend development, and SQL Server databases."}
             </p>
-            <p
-              className={`text-sm md:text-base leading-relaxed font-normal ${
-                darkMode ? "text-white/50" : "text-black/60"
-              }`}
-            >
-              My professional background spans full-lifecycle software delivery
-              across Saviant and Birlasoft—from authoring relational schemas and
-              stored procedures in SQL Server to developing ASP.NET Web APIs and
-              responsive Angular user interfaces.
+
+            <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+              My work spans full-lifecycle software delivery across Saviant and
+              Birlasoft — from relational schemas and stored procedures in SQL
+              Server to ASP.NET Web APIs and responsive Angular interfaces.
             </p>
           </div>
 
-          {/* Right column - details & credentials */}
-          <div className="lg:col-span-5 space-y-4">
-            {profile.location && (
-              <div
-                className={`flex items-center justify-between p-4 border transition-colors ${
-                  darkMode
-                    ? "border-white/10 bg-white/[0.02]"
-                    : "border-black/10 bg-black/[0.01]"
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <MapPin
-                    className={`w-4 h-4 ${
-                      darkMode ? "text-[#ff0080]" : "text-[#ff0080]"
-                    }`}
-                  />
-                  <span
-                    className={`text-xs font-mono uppercase tracking-wider ${
-                      darkMode ? "text-white/50" : "text-black/50"
-                    }`}
-                  >
-                    Location
-                  </span>
-                </div>
-                <span
-                  className={`font-mono text-sm font-semibold ${
-                    darkMode ? "text-white" : "text-black"
-                  }`}
-                >
-                  {profile.location}
-                </span>
-              </div>
-            )}
+          {/* Specification list */}
+          <div className="lg:col-span-5">
+            <div className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] divide-y divide-[var(--hairline)]">
+              {metadataRows.map((row) => {
+                const Icon = row.icon;
+                const content = (
+                  <div className="flex items-center justify-between gap-4 px-5 py-3.5">
+                    <div className="flex items-center gap-2.5 text-[var(--text-muted)]">
+                      <Icon
+                        className="w-4 h-4 flex-shrink-0"
+                        strokeWidth={1.5}
+                      />
+                      <span className="text-xs font-mono">{row.label}</span>
+                    </div>
+                    <span className="text-sm font-mono text-[var(--text-primary)] flex items-center gap-1.5 truncate">
+                      <span className="truncate">{row.value}</span>
+                      {row.href && (
+                        <ArrowUpRight
+                          className="w-3.5 h-3.5 text-[var(--text-muted)] flex-shrink-0"
+                          strokeWidth={1.5}
+                        />
+                      )}
+                    </span>
+                  </div>
+                );
 
-            {profile.yearsExperience && (
-              <div
-                className={`flex items-center justify-between p-4 border transition-colors ${
-                  darkMode
-                    ? "border-white/10 bg-white/[0.02]"
-                    : "border-black/10 bg-black/[0.01]"
-                }`}
-              >
-                <span
-                  className={`text-xs font-mono uppercase tracking-wider ${
-                    darkMode ? "text-white/50" : "text-black/50"
-                  }`}
-                >
-                  Experience
-                </span>
-                <span
-                  className={`font-mono text-sm font-semibold text-[#ff0080]`}
-                >
-                  {profile.yearsExperience}+ Years Professional
-                </span>
-              </div>
-            )}
+                if (row.href) {
+                  return (
+                    <a
+                      key={row.label}
+                      href={row.href}
+                      target={row.external ? "_blank" : undefined}
+                      rel={row.external ? "noopener noreferrer" : undefined}
+                      className="block hover:bg-[var(--surface-raised)]/60 transition-colors duration-150"
+                    >
+                      {content}
+                    </a>
+                  );
+                }
 
-            {profile.email && (
-              <a
-                href={`mailto:${profile.email}`}
-                className={`flex items-center justify-between p-4 border transition-colors group ${
-                  darkMode
-                    ? "border-white/10 bg-white/[0.02] hover:border-[#ff0080]"
-                    : "border-black/10 bg-black/[0.01] hover:border-[#ff0080]"
-                }`}
-              >
-                <span
-                  className={`text-xs font-mono uppercase tracking-wider ${
-                    darkMode ? "text-white/50" : "text-black/50"
-                  }`}
-                >
-                  Direct Email
-                </span>
-                <span
-                  className={`font-mono text-sm font-medium flex items-center gap-1.5 ${
-                    darkMode ? "text-white" : "text-black"
-                  }`}
-                >
-                  {profile.email}
-                  <ArrowUpRight className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 group-hover:text-[#ff0080] transition-all" />
-                </span>
-              </a>
-            )}
-
-            {profile.phone && (
-              <div
-                className={`flex items-center justify-between p-4 border transition-colors ${
-                  darkMode
-                    ? "border-white/10 bg-white/[0.02]"
-                    : "border-black/10 bg-black/[0.01]"
-                }`}
-              >
-                <span
-                  className={`text-xs font-mono uppercase tracking-wider ${
-                    darkMode ? "text-white/50" : "text-black/50"
-                  }`}
-                >
-                  Phone
-                </span>
-                <span
-                  className={`font-mono text-sm font-semibold ${
-                    darkMode ? "text-white" : "text-black"
-                  }`}
-                >
-                  {profile.phone}
-                </span>
-              </div>
-            )}
-
-            {profile.website && (
-              <a
-                href={profile.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`flex items-center justify-between p-4 border transition-colors group ${
-                  darkMode
-                    ? "border-white/10 bg-white/[0.02] hover:border-[#ff0080]"
-                    : "border-black/10 bg-black/[0.01] hover:border-[#ff0080]"
-                }`}
-              >
-                <span
-                  className={`text-xs font-mono uppercase tracking-wider ${
-                    darkMode ? "text-white/50" : "text-black/50"
-                  }`}
-                >
-                  Website
-                </span>
-                <span
-                  className={`font-mono text-sm font-medium flex items-center gap-1.5 ${
-                    darkMode ? "text-white" : "text-black"
-                  }`}
-                >
-                  {profile.website}
-                  <ArrowUpRight className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 group-hover:text-[#ff0080] transition-all" />
-                </span>
-              </a>
-            )}
-
-            <div className="pt-4">
-              <a
-                href={resumeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={handleResumeClick}
-                className={`inline-flex items-center justify-center gap-2 w-full py-3.5 px-6 font-mono text-xs tracking-widest font-semibold border transition-all ${
-                  darkMode
-                    ? "border-white/20 text-white hover:border-[#ff0080] hover:text-[#ff0080]"
-                    : "border-black/20 text-black hover:border-[#ff0080] hover:text-[#ff0080]"
-                }`}
-              >
-                <Download className="w-4 h-4" />
-                DOWNLOAD RESUME (PDF)
-              </a>
+                return <div key={row.label}>{content}</div>;
+              })}
             </div>
           </div>
         </div>
 
-        {/* How I Build Systems */}
-        <div className="mt-20 md:mt-28">
-          <div className="flex items-center gap-4 mb-8">
-            <div
-              className={`w-12 h-px ${darkMode ? "bg-white/20" : "bg-black/20"}`}
-            />
-            <h3
-              className={`text-xs font-mono tracking-widest uppercase font-bold ${
-                darkMode ? "text-white/60" : "text-black/60"
-              }`}
-            >
-              How I Build Systems
-            </h3>
-          </div>
+        {/* Engineering principles table */}
+        <div className="mt-16 pt-12 border-t border-[var(--hairline)]">
+          <p className="text-xs font-mono text-[var(--text-muted)] mb-6">
+            How systems are built
+          </p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {architecturePillars.map((pillar) => (
+            {deliveryFocus.map((item) => (
               <div
-                key={pillar.title}
-                className={`p-6 border transition-all duration-300 ${
-                  darkMode
-                    ? "border-white/10 bg-white/[0.02] hover:border-white/30"
-                    : "border-black/10 bg-black/[0.01] hover:border-black/30"
-                }`}
+                key={item.code}
+                className="p-5 rounded-xl border border-[var(--hairline)] bg-[var(--surface-card)] flex flex-col justify-between gap-3"
               >
-                <pillar.icon className={`w-5 h-5 mb-4 text-[#ff0080]`} />
-                <h4
-                  className={`text-sm font-bold mb-2 ${
-                    darkMode ? "text-white" : "text-black"
-                  }`}
-                >
-                  {pillar.title}
-                </h4>
-                <p
-                  className={`text-xs leading-relaxed ${
-                    darkMode ? "text-white/50" : "text-black/60"
-                  }`}
-                >
-                  {pillar.desc}
-                </p>
+                <span className="text-xs font-mono tabular-nums text-[var(--brand-ink)]">
+                  {item.code}
+                </span>
+                <div>
+                  <h4 className="text-sm font-medium text-[var(--text-primary)] mb-1.5">
+                    {item.title}
+                  </h4>
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
               </div>
             ))}
           </div>
